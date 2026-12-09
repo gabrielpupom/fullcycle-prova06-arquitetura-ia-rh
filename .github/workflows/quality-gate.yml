@@ -1,0 +1,44 @@
+name: Gate de qualidade
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  quality-gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Baixar código e tag da baseline
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verificar o comparador e a baseline publicada
+        run: |
+          python3 -m unittest evals.test_gate
+          git show v1-baseline:evals/baselines/v1-baseline.json | cmp - evals/baselines/v1-baseline.json
+
+      - name: Subir ambiente de avaliação
+        run: |
+          cp .env.example .env
+          docker compose up -d --build --wait --wait-timeout 180
+
+      - name: Rodar gate pareado
+        run: python3 -m evals.gate
+
+      - name: Guardar relatório da avaliação
+        if: always() && hashFiles('evals/report.json') != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: vereda-evaluation
+          path: evals/report.json
+          if-no-files-found: error
+
+      - name: Encerrar ambiente de avaliação
+        if: always()
+        run: docker compose down -v
