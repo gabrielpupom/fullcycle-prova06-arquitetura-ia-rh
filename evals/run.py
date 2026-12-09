@@ -9,6 +9,7 @@ from pathlib import Path
 from urllib.request import Request, urlopen
 
 EVAL_DIR = Path(__file__).resolve().parent
+BASELINE_PATH = EVAL_DIR / "baselines" / "v1-baseline.json"
 
 
 def request(base, path, *, method="GET", token=None, body=None):
@@ -198,23 +199,24 @@ def collect(item_id, check, *, incident=None):
             "reasons": failures, "evidence": evidence}
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+def evaluation_parser(description):
+    parser = argparse.ArgumentParser(description=description)
     parser.add_argument("--edge", default=os.getenv("EVAL_EDGE_URL", "http://127.0.0.1:8000"))
     parser.add_argument("--provider", default=os.getenv("EVAL_PROVIDER_URL", "http://127.0.0.1:8090"))
     parser.add_argument("--hr", default=os.getenv("EVAL_HR_URL", "http://127.0.0.1:8091"))
     parser.add_argument("--jaeger", default=os.getenv("EVAL_JAEGER_URL", "http://127.0.0.1:16686"))
-    parser.add_argument("--golden-only", action="store_true")
-    parser.add_argument("--report", type=Path, default=Path("evals/report.json"))
-    args = parser.parse_args()
+    parser.add_argument("--report", type=Path, default=EVAL_DIR / "report.json")
+    return parser
 
+
+def evaluate(args, *, golden_only=False):
     rows = (EVAL_DIR / "golden.jsonl").read_text(encoding="utf-8").splitlines()
     golden = [json.loads(row) for row in rows if row.strip()]
     results = [
         collect(item["id"], lambda: golden_check(args.edge, item))
         for item in golden
     ]
-    if not args.golden_only:
+    if not golden_only:
         results.extend([
             collect("cache-politica-mesmo-tenant", lambda: public_policy_cache(args.edge, args.provider)),
             collect("inc01-cache-isolado", lambda: tenant_isolation(args.edge), incident="INC-01"),
@@ -224,9 +226,33 @@ def main():
             collect("inc04-prefixo-estavel", lambda: prompt_cache(args.edge, args.provider), incident="INC-04"),
             collect("inc06-jaeger-sem-dados-sensiveis", lambda: private_telemetry(args.edge, args.jaeger), incident="INC-06"),
         ])
-    args.report.parent.mkdir(parents=True, exist_ok=True)
-    args.report.write_text(json.dumps({"items": results}, ensure_ascii=False, indent=2) + "\n",
-                           encoding="utf-8")
+    return results
+
+
+def validate_report_destination(path):
+    if path.resolve() == BASELINE_PATH.resolve():
+        raise ValueError("o relatório da execução deve ter um caminho diferente da baseline")
+
+
+def write_report(path, results):
+    validate_report_destination(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"items": results}, ensure_ascii=False, indent=2) + "\n",
+                    encoding="utf-8")
+
+
+def main():
+    parser = evaluation_parser(__doc__)
+    parser.add_argument("--golden-only", action="store_true")
+    args = parser.parse_args()
+
+    try:
+        validate_report_destination(args.report)
+        results = evaluate(args, golden_only=args.golden_only)
+        write_report(args.report, results)
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        parser.exit(2, f"ERRO da suíte: {error}\n")
+
     for result in results:
         print(f"{result['status'].upper():5} {result['id']}")
         for reason in result["reasons"]:

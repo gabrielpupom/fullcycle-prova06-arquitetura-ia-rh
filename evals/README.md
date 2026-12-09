@@ -33,3 +33,21 @@ respostas em cache e os traces persistem durante a vida do ambiente.
 `--golden-only` limita a execução ao conjunto original. A opção
 `--provider` permite ajustar o endereço do provider simulado,
 `--hr` o do simulador de RH e `--jaeger` o do Jaeger.
+
+## Gate pareado
+
+Com o ambiente limpo e saudável e a baseline versionada, execute:
+
+```sh
+python3 -m evals.gate
+```
+
+O gate roda a suíte completa e grava o mesmo relatório. Para cada ID,
+exibe o estado na baseline e na execução atual. Os motivos aparecem
+abaixo do item. O código de saída é 0 quando aprovado, 1 quando algum
+item bloqueia a entrega e 2 quando executar ou interpretar o gate falha.
+Os testes leves do comparador podem rodar sem serviços:
+
+```sh
+python3 -m unittest evals.test_gate
+```
