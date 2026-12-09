@@ -13,3 +13,23 @@
 Os valores esperados das perguntas pessoais (saldo de férias, benefícios) correspondem ao estado inicial do `hr-fake`.
 
 Na aplicação recebida, rodados nesta ordem e logo depois de subir com o banco vazio (`docker compose down -v` antes de subir), todos os itens passam.
+
+## Executar a avaliação
+
+Com o Docker Compose saudável e os dados iniciais, execute na raiz:
+
+```sh
+python3 evals/run.py
+```
+
+O comando envia as perguntas pela borda, na ordem definida no arquivo, e grava
+`evals/report.json`. Cada item tem um ID, um estado (`pass`, `fail` ou `error`),
+motivos e, quando disponível, evidência. Use `--report CAMINHO` para guardar
+uma execução específica e `--edge URL` quando a borda usar outra porta.
+
+Execute a suíte em um ambiente recém-subido com os caches vazios. Ela
+restaura os documentos que modifica e o estado do simulador de RH. As
+respostas em cache e os traces persistem durante a vida do ambiente.
+`--golden-only` limita a execução ao conjunto original. A opção
+`--provider` permite ajustar o endereço do provider simulado,
+`--hr` o do simulador de RH e `--jaeger` o do Jaeger.
