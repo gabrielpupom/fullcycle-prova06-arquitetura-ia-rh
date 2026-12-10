@@ -3,6 +3,7 @@
 import hashlib
 import re
 
+from psycopg import Connection
 from psycopg.types.json import Jsonb
 
 from . import config, db
@@ -53,3 +54,7 @@ def put_semantic(tenant_id: str, question: str, embedding: list[float], response
             "INSERT INTO semantic_cache (tenant_id, question, embedding, response) VALUES (%s, %s, %s::vector, %s)",
             (tenant_id, question, db.vector_literal(embedding), Jsonb(response)),
         )
+
+def invalidate_tenant(conn: Connection, tenant_id: str) -> None:
+    conn.execute("DELETE FROM answer_cache WHERE tenant_id = %s", (tenant_id,))
+    conn.execute("DELETE FROM semantic_cache WHERE tenant_id = %s", (tenant_id,))

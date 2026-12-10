@@ -4,7 +4,9 @@ import hashlib
 import logging
 from pathlib import Path
 
-from . import config, db, llm
+from psycopg import Connection
+
+from . import cache, config, db, llm
 
 log = logging.getLogger("assistant.knowledge")
 
@@ -51,21 +53,36 @@ def chunk(title: str, content: str) -> list[str]:
     return chunks
 
 
-def upsert_document(tenant_id: str, doc_id: str, title: str, content: str) -> None:
-    with db.connect() as conn:
-        conn.execute(
-            "INSERT INTO documents (tenant_id, doc_id, title, content, content_hash) VALUES (%s, %s, %s, %s, %s) "
-            "ON CONFLICT (tenant_id, doc_id) DO UPDATE SET title = EXCLUDED.title, content = EXCLUDED.content, "
-            "content_hash = EXCLUDED.content_hash, updated_at = NOW()",
-            (tenant_id, doc_id, title, content, content_hash(title, content)),
-        )
+def upsert(conn: Connection, tenant_id: str, doc_id: str, title: str, content: str) -> bool:
+    result = conn.execute(
+        "INSERT INTO documents (tenant_id, doc_id, title, content, content_hash) VALUES (%s, %s, %s, %s, %s) "
+        "ON CONFLICT (tenant_id, doc_id) DO UPDATE SET title = EXCLUDED.title, content = EXCLUDED.content, "
+        "content_hash = EXCLUDED.content_hash, updated_at = NOW() "
+        "WHERE documents.content_hash IS DISTINCT FROM EXCLUDED.content_hash",
+        (tenant_id, doc_id, title, content, content_hash(title, content)),
+    )
+    return result.rowcount > 0
 
 
-def delete_document(tenant_id: str, doc_id: str) -> bool:
-    with db.connect() as conn:
-        deleted = conn.execute("DELETE FROM documents WHERE tenant_id = %s AND doc_id = %s",
-                               (tenant_id, doc_id)).rowcount
-    return deleted > 0
+def publish_document(tenant_id: str, doc_id: str, title: str, content: str) -> dict:
+    with db.connect() as conn, conn.transaction():
+        changed = upsert(conn, tenant_id, doc_id, title, content)
+        summary = reindex(conn, tenant_id)
+        if changed:
+            cache.invalidate_tenant(conn, tenant_id)
+        return summary
+
+
+def revoke_document(tenant_id: str, doc_id: str) -> dict | None:
+    with db.connect() as conn, conn.transaction():
+        deleted = conn.execute(
+            "DELETE FROM documents WHERE tenant_id = %s AND doc_id = %s", (tenant_id, doc_id),
+        ).rowcount
+        if not deleted:
+            return None
+        summary = reindex(conn, tenant_id)
+        cache.invalidate_tenant(conn, tenant_id)
+        return summary
 
 
 def list_documents(tenant_id: str) -> list[dict]:
@@ -75,13 +92,22 @@ def list_documents(tenant_id: str) -> list[dict]:
     return [{"doc_id": r[0], "title": r[1], "updated_at": r[2].isoformat()} for r in rows]
 
 
-def reindex(tenant_id: str) -> dict:
-    """Indexa os documentos novos ou alterados da empresa. Documentos sem mudança são pulados."""
-    with db.connect() as conn:
-        documents = conn.execute("SELECT doc_id, title, content, content_hash FROM documents WHERE tenant_id = %s",
-                                 (tenant_id,)).fetchall()
-        indexed = {r[0]: r[1] for r in conn.execute(
-            "SELECT DISTINCT doc_id, doc_hash FROM chunks WHERE tenant_id = %s", (tenant_id,)).fetchall()}
+def reindex(conn: Connection, tenant_id: str) -> dict:
+    """Reconcilia os trechos com a versão atual dos documentos no mesmo tenant."""
+    conn.execute(
+        "DELETE FROM chunks c WHERE c.tenant_id = %s AND NOT EXISTS ("
+        "SELECT 1 FROM documents d WHERE d.tenant_id = c.tenant_id AND d.doc_id = c.doc_id)",
+        (tenant_id,),
+    )
+    documents = conn.execute(
+        "SELECT doc_id, title, content, content_hash FROM documents WHERE tenant_id = %s ORDER BY doc_id",
+        (tenant_id,),
+    ).fetchall()
+    indexed = {doc_id: doc_hash for doc_id, doc_hash in conn.execute(
+        "SELECT doc_id, min(doc_hash) FROM chunks WHERE tenant_id = %s GROUP BY doc_id "
+        "HAVING count(DISTINCT doc_hash) = 1",
+        (tenant_id,),
+    )}
 
     summary = {"indexed": [], "unchanged": []}
     for doc_id, title, content, doc_hash in documents:
@@ -90,14 +116,13 @@ def reindex(tenant_id: str) -> dict:
             continue
         pieces = chunk(title, content)
         vectors = llm.embed(pieces) if pieces else []
-        with db.connect() as conn:
-            conn.execute("DELETE FROM chunks WHERE tenant_id = %s AND doc_id = %s", (tenant_id, doc_id))
-            for ordinal, (text, vector) in enumerate(zip(pieces, vectors)):
-                conn.execute(
-                    "INSERT INTO chunks (tenant_id, doc_id, doc_hash, ordinal, title, content, embedding) "
-                    "VALUES (%s, %s, %s, %s, %s, %s, %s::vector)",
-                    (tenant_id, doc_id, doc_hash, ordinal, title, text, db.vector_literal(vector)),
-                )
+        conn.execute("DELETE FROM chunks WHERE tenant_id = %s AND doc_id = %s", (tenant_id, doc_id))
+        for ordinal, (text, vector) in enumerate(zip(pieces, vectors, strict=True)):
+            conn.execute(
+                "INSERT INTO chunks (tenant_id, doc_id, doc_hash, ordinal, title, content, embedding) "
+                "VALUES (%s, %s, %s, %s, %s, %s, %s::vector)",
+                (tenant_id, doc_id, doc_hash, ordinal, title, text, db.vector_literal(vector)),
+            )
         summary["indexed"].append(doc_id)
     log.info("reindex tenant=%s indexed=%s unchanged=%s", tenant_id, summary["indexed"], summary["unchanged"])
     return summary
@@ -105,12 +130,12 @@ def reindex(tenant_id: str) -> dict:
 
 def seed() -> None:
     """Carrega a base inicial de cada empresa quando o banco está vazio."""
-    with db.connect() as conn:
-        if conn.execute("SELECT COUNT(*) FROM documents").fetchone()[0] > 0:
+    with db.connect() as conn, conn.transaction():
+        if conn.execute("SELECT EXISTS (SELECT 1 FROM documents)").fetchone()[0]:
             return
-    base = Path(config.KNOWLEDGE_BASE_DIR)
-    for tenant_dir in sorted(p for p in base.iterdir() if p.is_dir()):
-        for path in sorted(tenant_dir.glob("*.md")):
-            title, body = parse_markdown(path.read_text(encoding="utf-8"), path.stem)
-            upsert_document(tenant_dir.name, path.stem, title, body)
-        reindex(tenant_dir.name)
+        base = Path(config.KNOWLEDGE_BASE_DIR)
+        for tenant_dir in sorted(p for p in base.iterdir() if p.is_dir()):
+            for path in sorted(tenant_dir.glob("*.md")):
+                title, body = parse_markdown(path.read_text(encoding="utf-8"), path.stem)
+                upsert(conn, tenant_dir.name, path.stem, title, body)
+            reindex(conn, tenant_dir.name)
