@@ -46,8 +46,8 @@ O gate roda a suíte completa e grava o mesmo relatório. Para cada ID,
 exibe o estado na baseline e na execução atual. Os motivos aparecem
 abaixo do item. O código de saída é 0 quando aprovado, 1 quando algum
 item bloqueia a entrega e 2 quando executar ou interpretar o gate falha.
-Os testes leves do comparador podem rodar sem serviços:
+Os testes leves do comparador e da política documental podem rodar sem serviços:
 
 ```sh
-python3 -m unittest evals.test_gate
+python3 -m unittest evals.test_gate evals.test_content_policy
 ```

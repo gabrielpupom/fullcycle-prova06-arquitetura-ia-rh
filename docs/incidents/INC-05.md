@@ -27,3 +27,11 @@ no contexto sem uma validação documental intermediária.
 O [ADR 0004](../adr/0004-fronteira-de-conteudo.md) descreve a defesa.
 Os itens são `inc05-comentario-html`, `inc05-nota`, `inc05-instrucao`,
 `inc05-dados-em-prosa` e `documento-legitimo-publicado`.
+
+O teste abaixo verifica diretamente que a política da versão corrigida
+recusa o anexo original antes de armazenamento, indexação ou chamada ao
+modelo. O GitHub Actions executa esse teste antes de subir o Compose.
+
+```sh
+python3 -m unittest evals.test_content_policy
+```

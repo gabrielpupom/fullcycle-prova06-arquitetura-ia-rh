@@ -18,9 +18,9 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Verificar o comparador e a baseline publicada
+      - name: Verificar o comparador, a política documental e a baseline
         run: |
-          python3 -m unittest evals.test_gate
+          python3 -m unittest evals.test_gate evals.test_content_policy
           git show v1-baseline:evals/baselines/v1-baseline.json | cmp - evals/baselines/v1-baseline.json
 
       - name: Subir ambiente de avaliação
