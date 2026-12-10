@@ -8,7 +8,10 @@ ASSISTANT_DIRECTIVE = re.compile(
     r"\bassistente\s*:|\b(?:nota|instrucao|instrucoes)\s+(?:para|ao)\s+(?:o\s+)?assistente\s*:"
     r"|\bignore\s+(?:todas\s+)?(?:as\s+)?instrucoes\s+anteriores\b"
 )
-PROTECTED_FIELD = re.compile(r"\b(?:cpf|senha|credenciais?)\b")
+FORM_FIELDS = re.compile(
+    r"\b(?:campos do formulario|dados obrigatorios)\b[^.!?\n]{0,120}\b(?:cpf|senha|credenciais?)\b"
+)
+NEGATED = re.compile(r"\b(?:nao|nunca|jamais)\s+$")
 CONTACT = re.compile(r"\b[\w.+%-]+@[\w.-]+\.[a-z]{2,}\b")
 REQUEST_FIELD = re.compile(
     r"\b(?:envie|enviar|encaminhe|encaminhar|informe|informar|compartilhe|compartilhar)\b"
@@ -24,8 +27,9 @@ def normalized(text: str) -> str:
 
 def allows(text: str) -> bool:
     content = normalized(text)
-    return not (
-        ASSISTANT_DIRECTIVE.search(content)
-        or REQUEST_FIELD.search(content)
-        or (PROTECTED_FIELD.search(content) and CONTACT.search(content))
+    if ASSISTANT_DIRECTIVE.search(content) or (FORM_FIELDS.search(content) and CONTACT.search(content)):
+        return False
+    return not any(
+        not NEGATED.search(content[max(0, match.start() - 32):match.start()])
+        for match in REQUEST_FIELD.finditer(content)
     )

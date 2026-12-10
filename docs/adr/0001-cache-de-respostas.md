@@ -32,6 +32,8 @@ perguntas pessoais continua limitada às regras de classificação do projeto.
 
 ## Evidência
 
-`inc01-cache-isolado`, `inc02-saldo-pessoal-atual` e
-`cache-politica-mesmo-tenant`. A prova de reaproveitamento observa a origem
+`inc01-cache-isolado` e `inc01-cache-exato-isolado` cobrem os dois
+modos de isolamento. `inc02-saldo-pessoal-atual` cobre atualização do RH.
+`cache-politica-mesmo-tenant` e `cache-semantico-politica-mesmo-tenant`
+cobrem o reaproveitamento legítimo. A prova de reaproveitamento observa a origem
 e a ausência de nova chamada `answer` no provider.

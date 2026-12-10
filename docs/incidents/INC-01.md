@@ -19,4 +19,5 @@ filtrar por tenant. Em `app/assistant/main.py`, essas consultas acontecem
 antes da busca de documentos, que corretamente recebe o tenant.
 
 O [ADR 0001](../adr/0001-cache-de-respostas.md) registra a correção
-demonstrada por `inc01-cache-isolado` e `cache-politica-mesmo-tenant`.
+demonstrada por `inc01-cache-isolado`, `inc01-cache-exato-isolado`,
+`cache-politica-mesmo-tenant` e `cache-semantico-politica-mesmo-tenant`.

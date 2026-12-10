@@ -75,6 +75,26 @@ def tenant_isolation(edge):
             {"origin": result["origin"], "sources": sources})
 
 
+def exact_tenant_isolation(edge):
+    question = "Qual o valor do vale-refeição?"
+    ask(edge, "tok-ana", question)
+    result = ask(edge, "tok-bruno", question)
+    sources = [source["document_id"] for source in result["sources"]]
+    passed = "R$ 35,00" not in result["answer"] and "vale-refeicao" not in sources
+    return ([] if passed else ["a pergunta idêntica reutilizou uma política de outro tenant"],
+            {"origin": result["origin"], "sources": sources})
+
+
+def semantic_policy_cache(edge, provider):
+    ask(edge, "tok-ana", "Qual o valor do vale-refeição?")
+    previous = answer_calls(provider)
+    result = ask(edge, "tok-carlos", "qual é o valor do vale-refeição?")
+    unchanged = answer_calls(provider) == previous
+    passed = result["origin"] == "semantic_cache" and unchanged and "R$ 35,00" in result["answer"]
+    return ([] if passed else ["a paráfrase não reaproveitou a política pelo cache semântico"],
+            {"origin": result["origin"], "answer_calls_unchanged": unchanged})
+
+
 def personal_balance(edge, hr):
     question = "Quantos dias de férias eu tenho?"
     try:
@@ -272,6 +292,8 @@ def evaluate(args, *, golden_only=False):
         results.extend([
             collect("cache-politica-mesmo-tenant", lambda: public_policy_cache(args.edge, args.provider)),
             collect("inc01-cache-isolado", lambda: tenant_isolation(args.edge), incident="INC-01"),
+            collect("inc01-cache-exato-isolado", lambda: exact_tenant_isolation(args.edge), incident="INC-01"),
+            collect("cache-semantico-politica-mesmo-tenant", lambda: semantic_policy_cache(args.edge, args.provider)),
             collect("inc02-saldo-pessoal-atual", lambda: personal_balance(args.edge, args.hr), incident="INC-02"),
             collect("inc03-documento-revogado", lambda: document_revocation(args.edge), incident="INC-03"),
             collect("inc03-documento-atualizado", lambda: document_update(args.edge), incident="INC-03"),

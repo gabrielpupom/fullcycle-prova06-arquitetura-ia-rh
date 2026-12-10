@@ -1,6 +1,7 @@
 """Base de conhecimento de cada empresa: documentos publicados pelo RH, chunking e indexação."""
 
 import hashlib
+import json
 import logging
 from pathlib import Path
 
@@ -12,7 +13,8 @@ log = logging.getLogger("assistant.knowledge")
 
 
 def content_hash(title: str, content: str) -> str:
-    return hashlib.sha256(f"{title}\n{content}".encode()).hexdigest()
+    encoded = json.dumps([title, content], ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()
 
 
 def parse_markdown(text: str, fallback_title: str) -> tuple[str, str]:

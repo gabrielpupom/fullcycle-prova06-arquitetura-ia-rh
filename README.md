@@ -36,8 +36,10 @@ Para inspecionar o conteúdo em development ou voltar a production:
 
 ```sh
 APP_ENV=development docker compose up -d --wait app
+docker compose restart edge
 # Faça uma pergunta nova pela borda e veja o trace no Jaeger.
 APP_ENV=production docker compose up -d --wait app
+docker compose restart edge
 ```
 
 A suíte e o gate partem dos dados iniciais e dos caches vazios. O comando
@@ -95,6 +97,9 @@ passam. A ausência de um ID da baseline também reprova. O workflow
 [Gate de qualidade](.github/workflows/quality-gate.yml) executa o mesmo
 comando em push e pull request e disponibiliza o JSON como artefato.
 
+- [Execução aprovada na main](https://github.com/gabrielpupom/fullcycle-prova06-arquitetura-ia-rh/actions/runs/48575900188).
+- [Execução reprovada no PR de demonstração](https://github.com/gabrielpupom/fullcycle-prova06-arquitetura-ia-rh/actions/runs/48576005711). O PR desfaz o prefixo estável e o item `inc04-prefixo-estavel` falha.
+
 ## Mapa de decisões
 
 | ADR | Nível | Decisão |
@@ -108,3 +113,6 @@ comando em push e pull request e disponibiliza o JSON como artefato.
 
 As fronteiras de confiança e os riscos residuais estão no
 [threat model](docs/threat-model.md).
+
+A [verificação da entrega](docs/verification.md) registra as evidências e a
+limitação de cobertura da baseline do INC-05.
