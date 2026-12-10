@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Header, HTTPException
 
-from . import cache, db, hr, knowledge, llm, retrieval, telemetry
+from . import cache, content_policy, db, hr, knowledge, llm, retrieval, telemetry
 from .prompt import build_messages
 from .schemas import AskRequest, AskResponse, DocumentRequest
 
@@ -79,6 +79,9 @@ def ask(body: AskRequest,
         messages = build_messages(tenant_id, question, chunks, employee)
         text, _ = llm.chat(messages)
         answer, cited = parse_model_output(text)
+        if not content_policy.allows(answer):
+            answer = "Não encontrei essa informação nos documentos da sua empresa."
+            cited = []
 
         titles = {c["doc_id"]: c["title"] for c in chunks}
         sources = [{"document_id": doc_id, "title": titles[doc_id]} for doc_id in dict.fromkeys(cited)
@@ -106,6 +109,8 @@ def publish_document(body: DocumentRequest,
                      x_role: str | None = Header(default=None)):
     tenant_id = require_tenant(x_tenant_id)
     require_hr(x_role)
+    if not content_policy.allows(f"{body.title}\n{body.content}"):
+        raise HTTPException(status_code=422, detail="conteúdo fora da política de publicação")
     summary = knowledge.publish_document(tenant_id, body.doc_id, body.title, body.content)
     return {"doc_id": body.doc_id, "reindex": summary}
 

@@ -1,7 +1,7 @@
 # ADR 0002 — Invalidação de derivados quando os documentos mudam
 
 **Nível: software**
-**Estado: proposta a verificar na implementação**
+**Estado: aceito**
 
 ## Contexto
 

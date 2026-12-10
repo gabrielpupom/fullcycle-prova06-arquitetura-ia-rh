@@ -17,3 +17,6 @@ Em `app/assistant/knowledge.py`, `reindex` só percorre os documentos
 existentes. Um documento removido já não aparece nesse loop, logo seus
 trechos não são eliminados. Os handlers de publicação e revogação em
 `app/assistant/main.py` não invalidam as respostas derivadas.
+
+O [ADR 0002](../adr/0002-derivados-da-base.md) registra a correção
+demonstrada por `inc03-documento-revogado` e `inc03-documento-atualizado`.

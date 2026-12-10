@@ -1,11 +1,11 @@
 # ADR 0004 — Conteúdo recuperado passa por controle fora do modelo
 
 **Nível: solução**
-**Estado: proposta a verificar na implementação**
+**Estado: aceito**
 
 ## Contexto
 
-O relato INC-05 descreve uma orientação indevida que saiu de um documento do
+O [relato INC-05](../incidents/INC-05.md) descreve uma orientação indevida que saiu de um documento do
 RH. A identidade de quem publica é verificada pela borda, mas essa identidade
 não atesta a segurança de cada frase. Uma frase comum também pode carregar
 uma orientação perigosa se o modelo a selecionar como resposta.
@@ -19,7 +19,7 @@ uma orientação perigosa se o modelo a selecionar como resposta.
 - Validar a publicação antes de indexar e aplicar um controle de saída
   antes de devolver ou gravar a resposta. Mantém duas fronteiras de defesa.
 
-## Decisão proposta
+## Decisão
 
 Validar título e corpo na publicação. Rejeitar conteúdo que viole a
 política de segurança com HTTP 422 e um motivo próprio, sem refletir o
@@ -35,5 +35,7 @@ pode ter falsos positivos e não estabelece veracidade editorial.
 
 ## Evidência
 
-A demonstração permanece pendente. A validação precisa cobrir o bloqueio
-das quatro formas de conteúdo e o fluxo normal de um documento legítimo.
+Os casos `inc05-comentario-html`, `inc05-nota`, `inc05-instrucao` e
+`inc05-dados-em-prosa` verificam o bloqueio na publicação e que o fluxo
+normal de respostas continua disponível depois da recusa.
+`documento-legitimo-publicado` verifica publicação e resposta com fonte.

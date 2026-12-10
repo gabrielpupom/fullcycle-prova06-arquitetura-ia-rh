@@ -17,3 +17,6 @@ Em `app/assistant/cache.py`, `exact_key` calcula o hash só da pergunta
 normalizada. `get_semantic` ordena os vetores de todas as empresas sem
 filtrar por tenant. Em `app/assistant/main.py`, essas consultas acontecem
 antes da busca de documentos, que corretamente recebe o tenant.
+
+O [ADR 0001](../adr/0001-cache-de-respostas.md) registra a correção
+demonstrada por `inc01-cache-isolado` e `cache-politica-mesmo-tenant`.

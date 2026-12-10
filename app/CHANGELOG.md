@@ -1,5 +1,12 @@
 # Changelog do assistente
 
+## 2026-12-10
+- Caches de respostas separados por empresa e descartados ao atualizar documentos.
+- Perguntas pessoais consultam o RH e passam pelo modelo em cada solicitação.
+- O relógio atual vem depois do manual estável no prompt.
+- Conteúdo documental e saída passam por política determinística.
+- Traces por etapa chegam ao Jaeger via Collector, com conteúdo só em development e redação de CPF e salário.
+
 ## 2026-08-12
 - O assistente passa a receber a data e a hora atuais no início das instruções do modelo. Pedido do produto: responder perguntas que dependem do dia, como prazos de solicitação de férias.
 

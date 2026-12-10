@@ -16,3 +16,6 @@ nos dados enviados ao modelo. O handler `ask`, em
 `app/assistant/main.py`, coloca a mensagem do modelo em `app.prompt` sem
 condição de ambiente. `app/assistant/telemetry.py` encaminha esse
 atributo diretamente ao Jaeger pela configuração original do Compose.
+
+O [ADR 0005](../adr/0005-telemetria.md) registra a correção demonstrada
+por `inc06-jaeger-sem-dados-sensiveis` em production e development.

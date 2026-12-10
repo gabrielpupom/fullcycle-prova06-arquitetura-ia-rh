@@ -15,3 +15,6 @@ restaura os dados do simulador ao final.
 Em `app/assistant/main.py`, `ask` consulta ambos os caches antes de chamar
 `hr.is_personal` e `hr.get_employee`. Ao final, grava qualquer resposta em
 ambos os caches. A chave de `app/assistant/cache.py` depende só da pergunta.
+
+O [ADR 0001](../adr/0001-cache-de-respostas.md) registra a correção
+demonstrada por `inc02-saldo-pessoal-atual`.

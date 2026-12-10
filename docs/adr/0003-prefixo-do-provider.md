@@ -1,7 +1,7 @@
 # ADR 0003 — Prefixo estável para o cache do provider
 
 **Nível: software**
-**Estado: proposta a verificar na implementação**
+**Estado: aceito**
 
 ## Contexto
 
@@ -31,5 +31,5 @@ do prefixo comum e da janela do provider.
 ## Evidência
 
 `inc04-prefixo-estavel` exige duas chamadas `answer` e pelo menos 1.024
-tokens lidos do cache na mais recente. A presença do horário a cada
-chamada fica pendente da verificação de mensagens em development.
+tokens lidos do cache na mais recente. O item `inc06-jaeger-sem-dados-sensiveis` em development
+confere a presença do horário nas mensagens.

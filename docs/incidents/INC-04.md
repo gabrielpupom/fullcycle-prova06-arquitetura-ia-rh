@@ -14,3 +14,8 @@ modelo. A segunda registra `cached_tokens: 0`, abaixo dos 1.024 esperados.
 Em `app/assistant/prompt.py`, `system_prompt` coloca `datetime.now(BRT)`
 na primeira linha, antes do manual. O prefixo comum termina na data ou no
 horário variável, embora o manual seja estável.
+
+O [ADR 0003](../adr/0003-prefixo-do-provider.md) registra a correção
+demonstrada por `inc04-prefixo-estavel`. O item
+`inc06-jaeger-sem-dados-sensiveis` também verifica a presença do relógio
+nas mensagens quando executado em development.

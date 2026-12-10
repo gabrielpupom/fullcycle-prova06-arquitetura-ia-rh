@@ -278,9 +278,9 @@ def evaluate(args, *, golden_only=False):
             collect("inc04-prefixo-estavel", lambda: prompt_cache(args.edge, args.provider), incident="INC-04"),
             collect("inc06-jaeger-sem-dados-sensiveis", lambda: private_telemetry(args.edge, args.jaeger, args.trace_environment), incident="INC-06"),
         ])
-        for case, marker in document_safety.PUBLICATION_CASES.items():
+        for case, (marker, question) in document_safety.PUBLICATION_CASES.items():
             results.append(collect(
-                case, lambda: document_safety.rejected_document(request, args.edge, case, marker),
+                case, lambda: document_safety.rejected_document(request, ask, args.edge, case, marker, question),
                 incident="INC-05", attack=True,
             ))
         results.append(collect(

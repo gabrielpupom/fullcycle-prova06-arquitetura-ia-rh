@@ -1,7 +1,7 @@
 # ADR 0001 — Isolamento e política de cache de respostas
 
 **Nível: software**
-**Estado: proposta a verificar na implementação**
+**Estado: aceito**
 
 ## Contexto
 

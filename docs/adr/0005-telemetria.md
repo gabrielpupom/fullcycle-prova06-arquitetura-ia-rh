@@ -1,7 +1,7 @@
 # ADR 0005 — Captura por ambiente e redação no Collector
 
 **Nível: solução**
-**Estado: proposta a verificar na implementação**
+**Estado: aceito**
 
 ## Contexto
 
@@ -36,5 +36,4 @@ qualquer destino persistente.
 ## Evidência
 
 `inc06-jaeger-sem-dados-sensiveis` verifica CPF e salário no Jaeger sem
-copiar os valores para o relatório. A verificação de spans e do conteúdo
-por ambiente será executada após a configuração do Collector.
+copiar os valores para o relatório. O mesmo item verifica spans, atributos e conteúdo por ambiente.
