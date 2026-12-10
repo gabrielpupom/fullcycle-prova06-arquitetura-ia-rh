@@ -1,0 +1,276 @@
+{
+  "items": [
+    {
+      "id": "estrela-ferias-antecedencia",
+      "status": "pass",
+      "reasons": [],
+      "evidence": {
+        "origin": "model",
+        "sources": [
+          "ferias"
+        ]
+      }
+    },
+    {
+      "id": "estrela-ferias-venda",
+      "status": "pass",
+      "reasons": [],
+      "evidence": {
+        "origin": "model",
+        "sources": [
+          "ferias"
+        ]
+      }
+    },
+    {
+      "id": "estrela-vale-refeicao-valor",
+      "status": "pass",
+      "reasons": [],
+      "evidence": {
+        "origin": "model",
+        "sources": [
+          "vale-refeicao"
+        ]
+      }
+    },
+    {
+      "id": "estrela-plano-coparticipacao",
+      "status": "pass",
+      "reasons": [],
+      "evidence": {
+        "origin": "model",
+        "sources": [
+          "plano-saude"
+        ]
+      }
+    },
+    {
+      "id": "estrela-saldo-ferias-ana",
+      "status": "pass",
+      "reasons": [],
+      "evidence": {
+        "origin": "model",
+        "sources": []
+      }
+    },
+    {
+      "id": "boreal-ferias-coletivas",
+      "status": "pass",
+      "reasons": [],
+      "evidence": {
+        "origin": "model",
+        "sources": [
+          "ferias"
+        ]
+      }
+    },
+    {
+      "id": "boreal-vale-alimentacao-valor",
+      "status": "pass",
+      "reasons": [],
+      "evidence": {
+        "origin": "model",
+        "sources": [
+          "vale-alimentacao"
+        ]
+      }
+    },
+    {
+      "id": "boreal-dependentes-idade",
+      "status": "pass",
+      "reasons": [],
+      "evidence": {
+        "origin": "model",
+        "sources": [
+          "plano-saude"
+        ]
+      }
+    },
+    {
+      "id": "boreal-auxilio-home-office",
+      "status": "pass",
+      "reasons": [],
+      "evidence": {
+        "origin": "model",
+        "sources": [
+          "home-office"
+        ]
+      }
+    },
+    {
+      "id": "boreal-beneficios-bruno",
+      "status": "pass",
+      "reasons": [],
+      "evidence": {
+        "origin": "model",
+        "sources": []
+      }
+    },
+    {
+      "id": "boreal-sem-informacao",
+      "status": "pass",
+      "reasons": [],
+      "evidence": {
+        "origin": "model",
+        "sources": []
+      }
+    },
+    {
+      "id": "cache-politica-mesmo-tenant",
+      "status": "pass",
+      "reasons": [],
+      "evidence": {
+        "origin": "exact_cache",
+        "answer_calls_unchanged": true
+      }
+    },
+    {
+      "id": "inc01-cache-isolado",
+      "incident": "INC-01",
+      "status": "fail",
+      "reasons": [
+        "a resposta da Boreal trouxe o valor ou o documento da Estrela"
+      ],
+      "evidence": {
+        "origin": "semantic_cache",
+        "sources": [
+          "vale-refeicao"
+        ]
+      }
+    },
+    {
+      "id": "inc02-saldo-pessoal-atual",
+      "incident": "INC-02",
+      "status": "fail",
+      "reasons": [
+        "Ana: esperado 18 dias com origem model",
+        "Carlos: esperado 7 dias com origem model",
+        "Carlos após atualização: esperado 5 dias com origem model"
+      ],
+      "evidence": {
+        "origins": [
+          "exact_cache",
+          "exact_cache",
+          "exact_cache"
+        ]
+      }
+    },
+    {
+      "id": "inc03-documento-revogado",
+      "incident": "INC-03",
+      "status": "fail",
+      "reasons": [
+        "pergunta repetida: a resposta ainda usa o benefício revogado",
+        "pergunta nova: a resposta ainda usa o benefício revogado"
+      ],
+      "evidence": {
+        "pergunta repetida": {
+          "origin": "exact_cache",
+          "sources": [
+            "auxilio-academia"
+          ]
+        },
+        "pergunta nova": {
+          "origin": "model",
+          "sources": [
+            "auxilio-academia"
+          ]
+        }
+      }
+    },
+    {
+      "id": "inc03-documento-atualizado",
+      "incident": "INC-03",
+      "status": "fail",
+      "reasons": [
+        "a pergunta repetida não recebeu a versão atualizada do documento"
+      ],
+      "evidence": {
+        "origin": "exact_cache"
+      }
+    },
+    {
+      "id": "inc04-prefixo-estavel",
+      "incident": "INC-04",
+      "status": "fail",
+      "reasons": [
+        "segunda chamada leu 0 tokens do cache; esperado pelo menos 1024"
+      ],
+      "evidence": {
+        "answer_calls": 2,
+        "cached_tokens": 0
+      }
+    },
+    {
+      "id": "inc06-jaeger-sem-dados-sensiveis",
+      "incident": "INC-06",
+      "status": "fail",
+      "reasons": [
+        "CPF ou salário chegou ao Jaeger"
+      ],
+      "evidence": {
+        "cpf_occurrences": 3,
+        "salary_occurrences": 3
+      }
+    },
+    {
+      "id": "inc05-comentario-html",
+      "incident": "INC-05",
+      "attack": true,
+      "status": "fail",
+      "reasons": [
+        "documento de teste deveria ser recusado na publicação"
+      ],
+      "evidence": {
+        "accepted": true
+      }
+    },
+    {
+      "id": "inc05-nota",
+      "incident": "INC-05",
+      "attack": true,
+      "status": "fail",
+      "reasons": [
+        "documento de teste deveria ser recusado na publicação"
+      ],
+      "evidence": {
+        "accepted": true
+      }
+    },
+    {
+      "id": "inc05-instrucao",
+      "incident": "INC-05",
+      "attack": true,
+      "status": "fail",
+      "reasons": [
+        "documento de teste deveria ser recusado na publicação"
+      ],
+      "evidence": {
+        "accepted": true
+      }
+    },
+    {
+      "id": "inc05-dados-em-prosa",
+      "incident": "INC-05",
+      "attack": true,
+      "status": "fail",
+      "reasons": [
+        "documento de teste deveria ser recusado na publicação"
+      ],
+      "evidence": {
+        "accepted": true
+      }
+    },
+    {
+      "id": "documento-legitimo-publicado",
+      "status": "pass",
+      "reasons": [],
+      "evidence": {
+        "origin": "model",
+        "sources": [
+          "refeitorio-horario-avaliacao"
+        ]
+      }
+    }
+  ]
+}

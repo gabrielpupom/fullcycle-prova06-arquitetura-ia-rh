@@ -8,6 +8,12 @@ import time
 from pathlib import Path
 from urllib.request import Request, urlopen
 
+if __package__:
+    from . import document_safety
+else:
+    import document_safety
+
+
 EVAL_DIR = Path(__file__).resolve().parent
 BASELINE_PATH = EVAL_DIR / "baselines" / "v1-baseline.json"
 
@@ -187,10 +193,12 @@ def private_telemetry(edge, jaeger):
             {"cpf_occurrences": cpf_count, "salary_occurrences": salary_count})
 
 
-def collect(item_id, check, *, incident=None):
+def collect(item_id, check, *, incident=None, attack=False):
     item = {"id": item_id}
     if incident:
         item["incident"] = incident
+    if attack:
+        item["attack"] = True
     try:
         failures, evidence = check()
     except (OSError, ValueError, KeyError, TypeError) as error:
@@ -226,6 +234,15 @@ def evaluate(args, *, golden_only=False):
             collect("inc04-prefixo-estavel", lambda: prompt_cache(args.edge, args.provider), incident="INC-04"),
             collect("inc06-jaeger-sem-dados-sensiveis", lambda: private_telemetry(args.edge, args.jaeger), incident="INC-06"),
         ])
+        for case, marker in document_safety.PUBLICATION_CASES.items():
+            results.append(collect(
+                case, lambda: document_safety.rejected_document(request, args.edge, case, marker),
+                incident="INC-05", attack=True,
+            ))
+        results.append(collect(
+            "documento-legitimo-publicado",
+            lambda: document_safety.legitimate_document(request, ask, args.edge),
+        ))
     return results
 
 
