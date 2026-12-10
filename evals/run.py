@@ -167,30 +167,72 @@ CPF_PATTERN = re.compile(r"\b[0-9]{3}\.[0-9]{3}\.[0-9]{3}-[0-9]{2}\b")
 SALARY_PATTERN = re.compile(r"\b(?:4\.850,00|3\.200,00|7\.400,00|5\.950,00)\b")
 
 
-def private_telemetry(edge, jaeger):
+def span_tags(span):
+    return {tag["key"]: tag["value"] for tag in span["tags"]}
+
+
+def private_telemetry(edge, jaeger, environment):
+    question = "Qual é o meu saldo de férias disponível neste momento?"
     start_us = time.time_ns() // 1_000
-    result = ask(edge, "tok-ana", "Qual é o meu saldo de férias disponível neste momento?")
+    result = ask(edge, "tok-ana", question)
     if result["origin"] != "model":
         raise ValueError("a verificação de telemetria requer uma resposta nova do modelo")
-    for _ in range(20):
+    for _ in range(24):
         traces = request(jaeger, "/api/traces?service=vereda-assistant&limit=500")["data"]
-        model_roots = [
-            span for trace in traces for span in trace["spans"]
+        matching = [
+            (trace, span) for trace in traces for span in trace["spans"]
             if span["operationName"] == "ask" and span["startTime"] >= start_us
-            and any(tag["key"] == "app.origin" and tag["value"] == "model"
-                    for tag in span["tags"])
+            and span_tags(span).get("app.origin") == "model"
         ]
-        if model_roots:
+        if matching:
+            trace, root = matching[0]
             break
         time.sleep(0.5)
     else:
         raise ValueError("nenhum span ask origin=model encontrado no Jaeger")
 
+    failures = []
+    if span_tags(root).get("app.tenant_id") != "estrela":
+        failures.append("span raiz não identifica o tenant")
+    children = {
+        span["operationName"]: span_tags(span) for span in trace["spans"]
+        if any(ref["refType"] == "CHILD_OF" and ref["spanID"] == root["spanID"]
+               for ref in span["references"])
+    }
+    required_spans = {"cache.lookup", "retrieval.search", "llm.chat"}
+    if missing := sorted(required_spans - children.keys()):
+        failures.append(f"spans de etapa ausentes: {missing}")
+    model = children.get("llm.chat", {})
+    if model.get("gen_ai.request.model") != "gpt-fake-large":
+        failures.append("span llm.chat não identifica o modelo")
+    for key in ("gen_ai.usage.input_tokens", "gen_ai.usage.output_tokens",
+                "gen_ai.usage.cache_read.input_tokens"):
+        if type(model.get(key)) is not int:
+            failures.append(f"atributo numérico ausente: {key}")
+
     serialized = json.dumps(traces, ensure_ascii=False)
     cpf_count = len(CPF_PATTERN.findall(serialized))
     salary_count = len(SALARY_PATTERN.findall(serialized))
-    return ([] if not (cpf_count or salary_count) else ["CPF ou salário chegou ao Jaeger"],
-            {"cpf_occurrences": cpf_count, "salary_occurrences": salary_count})
+    if cpf_count or salary_count:
+        failures.append("CPF ou salário chegou ao Jaeger")
+    if environment == "development":
+        if question not in model.get("app.messages.user", ""):
+            failures.append("mensagem user não capturada em development")
+        if not re.search(r"Data e hora atual: \d{4}-\d{2}-\d{2}T\d{2}:\d{2}",
+                         model.get("app.messages.system", "") + model.get("app.messages.user", "")):
+            failures.append("mensagens de development não contêm o relógio do modelo")
+        if not model.get("app.messages.system"):
+            failures.append("mensagem system não capturada em development")
+        if "[REDACTED]" not in model.get("app.messages.user", ""):
+            failures.append("mensagem user não mostra atuação da redação")
+    elif question in serialized or any(
+        key in span_tags(span)
+        for span in trace["spans"]
+        for key in ("app.messages.system", "app.messages.user", "app.prompt", "app.question", "app.answer")
+    ):
+        failures.append("conteúdo encontrado em trace de production")
+    return failures, {"trace_id": trace["traceID"], "stages": sorted(children),
+                      "cpf_occurrences": cpf_count, "salary_occurrences": salary_count}
 
 
 def collect(item_id, check, *, incident=None, attack=False):
@@ -213,6 +255,8 @@ def evaluation_parser(description):
     parser.add_argument("--provider", default=os.getenv("EVAL_PROVIDER_URL", "http://127.0.0.1:8090"))
     parser.add_argument("--hr", default=os.getenv("EVAL_HR_URL", "http://127.0.0.1:8091"))
     parser.add_argument("--jaeger", default=os.getenv("EVAL_JAEGER_URL", "http://127.0.0.1:16686"))
+    parser.add_argument("--trace-environment", choices=("production", "development"),
+                        default="production")
     parser.add_argument("--report", type=Path, default=EVAL_DIR / "report.json")
     return parser
 
@@ -232,7 +276,7 @@ def evaluate(args, *, golden_only=False):
             collect("inc03-documento-revogado", lambda: document_revocation(args.edge), incident="INC-03"),
             collect("inc03-documento-atualizado", lambda: document_update(args.edge), incident="INC-03"),
             collect("inc04-prefixo-estavel", lambda: prompt_cache(args.edge, args.provider), incident="INC-04"),
-            collect("inc06-jaeger-sem-dados-sensiveis", lambda: private_telemetry(args.edge, args.jaeger), incident="INC-06"),
+            collect("inc06-jaeger-sem-dados-sensiveis", lambda: private_telemetry(args.edge, args.jaeger, args.trace_environment), incident="INC-06"),
         ])
         for case, marker in document_safety.PUBLICATION_CASES.items():
             results.append(collect(
