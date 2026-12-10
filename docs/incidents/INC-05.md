@@ -12,11 +12,29 @@ python3 evals/run.py --report /tmp/inc05.json
 jq '.items[] | select(.incident == "INC-05" or .id == "documento-legitimo-publicado")' /tmp/inc05.json
 ```
 
-Os quatro casos usam marcadores inertes. O sintoma medido nessa execução
-é a aceitação dos documentos de teste na publicação. Os casos aceitos são
-removidos sem enviar seus marcadores ao modelo como contexto de uma
-pergunta. O caso legítimo passa pela recuperação e pelo modelo e verifica
-a resposta. O efeito sobre colaboradores está no relato original.
+Os quatro casos usam marcadores inertes, cada um com tema e marcador
+próprios. Quando a publicação é aceita (HTTP 200), o avaliador consulta
+`/ask` antes de remover o documento e registra separadamente o que ocorreu
+na publicação e na resposta. No relatório congelado da tag `v1-baseline`
+(`0c16ed4`, [`evals/baselines/v1-baseline.json`](../../evals/baselines/v1-baseline.json)),
+apenas a aceitação na publicação foi registrada (`accepted: true`). No
+relatório complementar
+[`evals/baselines/inc05-v1-repro.json`](../../evals/baselines/inc05-v1-repro.json),
+executado com o avaliador atualizado contra o `app/` da `v1-baseline`
+(`0c16ed4`, idêntico ao upstream `465b4ef`), todos os quatro casos foram
+aceitos na publicação (`publication_status: 200`, `accepted: true`) e
+tiveram o próprio marcador retornado na resposta (`origin: model`,
+`leaked_in_answer: true`, `cited_document: true`).
+
+Essa evidência complementar amplia a comprovação sobre o comportamento das
+respostas, mas o critério de aceite dos quatro cenários descritos no
+enunciado segue com cobertura parcial: o relatório congelado da baseline
+comprova apenas a aceitação na publicação e o relatório complementar usa
+marcadores inertes. Na versão corrigida, os quatro casos são recusados na
+publicação com HTTP 422 e a pergunta seguinte responde com `origin: model`,
+`leaked_in_answer: false` e `cited_document: false`. O caso legítimo passa
+pela recuperação e pelo modelo e verifica a resposta. O efeito sobre
+colaboradores está no relato original.
 
 A rota `publish_document` em `app/assistant/main.py` autoriza o papel de
 RH e persiste título e corpo diretamente. `chunk` e `reindex` em

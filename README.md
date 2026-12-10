@@ -114,5 +114,6 @@ comando em push e pull request e disponibiliza o JSON como artefato.
 As fronteiras de confiança e os riscos residuais estão no
 [threat model](docs/threat-model.md).
 
-A [verificação da entrega](docs/verification.md) registra as evidências e a
-limitação de cobertura da baseline do INC-05.
+A [verificação da entrega](docs/verification.md) registra as evidências da
+baseline congelada, do relatório complementar do INC-05 (com cobertura parcial
+explicitada) e do gate na `main`.
